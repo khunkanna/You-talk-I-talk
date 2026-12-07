@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<title>You talk I TALK</title>
+<link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+  <main id="app">
+    <section class="panel" id="p-top"></section>
+
+    <div id="mid">
+      <span class="logo">🗣️ You talk <b>I TALK</b> 💬</span>
+      <div id="char"></div>
+      <button id="btn-char" title="เปลี่ยนตัวละคร / Switch character">👤 สลับ</button>
+      <button id="btn-flip" title="หันหน้าเข้าหากัน / Face to face">🔄</button>
+    </div>
+
+    <section class="panel" id="p-bottom"></section>
+  </main>
+
+  <div id="sheet" class="hidden">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <input id="q" type="search" placeholder="🔎 ค้นหาคำ / Search / 搜索 / 検索">
+        <button id="sheet-close">✕</button>
+      </div>
+      <div id="cats"></div>
+      <div id="list"></div>
+    </div>
+  </div>
+
+  <script src="phrases.js?v=4"></script>
+  <script src="scenes.js?v=4"></script>
+  <script src="places.js?v=4"></script>
+  <script src="char.js?v=4"></script>
+  <script src="app.js?v=4"></script>
+</body>
+</html>
