@@ -6,9 +6,22 @@
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <title>You talk I TALK</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
+  <div id="splash">
+    <div class="sp-half sp-top scene"></div>
+    <div class="sp-half sp-bot scene"></div>
+    <div class="sp-center">
+      <div class="sp-emoji">🗣️💬</div>
+      <h1>You talk <b>I TALK</b></h1>
+      <p class="sp-th">แปลภาษา คุยกับต่างชาติ</p>
+      <p class="sp-sub">你说 我说 · 話そう · Talk face to face</p>
+      <div class="sp-flags">🇹🇭 ⇄ 🇨🇳 🇯🇵 🇬🇧</div>
+      <button id="sp-start">เริ่มใช้งาน ▶</button>
+    </div>
+  </div>
+
   <main id="app">
     <section class="panel" id="p-top"></section>
 
@@ -16,6 +29,7 @@
       <span class="logo">🗣️ You talk <b>I TALK</b> 💬</span>
       <div id="char"></div>
       <button id="btn-char" title="เปลี่ยนตัวละคร / Switch character">👤 สลับ</button>
+      <button id="btn-help" title="วิธีใช้">❓</button>
       <button id="btn-flip" title="หันหน้าเข้าหากัน / Face to face">🔄</button>
     </div>
 
@@ -33,10 +47,11 @@
     </div>
   </div>
 
-  <script src="phrases.js?v=4"></script>
-  <script src="scenes.js?v=4"></script>
-  <script src="places.js?v=4"></script>
-  <script src="char.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="phrases.js?v=6"></script>
+  <script src="scenes.js?v=6"></script>
+  <script src="places.js?v=6"></script>
+  <script src="char.js?v=6"></script>
+  <script src="app.js?v=6"></script>
+  <script src="tour.js?v=6"></script>
 </body>
 </html>

@@ -34,7 +34,7 @@ function buildPanel(side) {
       </div>
     </div>`;
   $('.lang', el).value = state[side];
-  $('.lang', el).onchange = e => { state[side] = e.target.value; refresh(side); };
+  $('.lang', el).onchange = e => { state[side] = e.target.value; refresh(side); if (wantOn && micSide === side) { stopRec(); startRec(); } };
   $('.book', el).onclick = () => openSheet(side);
   $('.send', el).onclick = () => sendText(side);
   $('.input input', el).onkeydown = e => { if (e.key === 'Enter') sendText(side); };
@@ -135,6 +135,22 @@ function unlockSpeech() {
 }
 document.addEventListener('pointerdown', unlockSpeech, { once: true });
 
+// ---------- เสียงพูด + ไมค์ต่อเนื่อง ----------
+// ไมค์เปิดค้างจนกว่าจะกดปิด: ฟังจบแต่ละประโยค -> ส่งแปล -> ฟังต่อเอง
+// ระหว่างที่แอปอ่านออกเสียง จะพักไมค์ชั่วคราว (กันไมค์ฟังเสียงตัวเอง) แล้วเปิดต่อให้
+let rec = null, micSide = null, wantOn = false, speaking = false, restartT, resumeT;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function setMicUI() {
+  SIDES.forEach(s => {
+    const el = $('#p-' + s), on = wantOn && micSide === s;
+    $('.mic', el).classList.toggle('rec', on && !speaking);
+    $('.mic', el).classList.toggle('wait', on && speaking);
+    $('.mic', el).textContent = on ? '⏹' : '🎤';
+    $('.input input', el).placeholder = on ? (speaking ? '🔈 …' : '🎧 กำลังฟัง… / Listening…') : LANGS[state[s]].hint;
+  });
+}
+
 function speak(text, lang, rate = .9) {
   if (!('speechSynthesis' in window) || !text) return;
   speechSynthesis.cancel(); speechSynthesis.resume();
@@ -142,28 +158,64 @@ function speak(text, lang, rate = .9) {
   u.lang = LANGS[lang].bcp; u.rate = rate;
   const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').startsWith(u.lang));
   if (v) u.voice = v;
+  const done = () => {
+    if (!speaking) return;
+    speaking = false; clearTimeout(resumeT); Char.talk(false);
+    if (wantOn) { setMicUI(); clearTimeout(restartT); restartT = setTimeout(startRec, 500); }
+  };
   u.onstart = () => Char.talk(true, 8000);
-  u.onend = u.onerror = () => Char.talk(false);
+  u.onend = u.onerror = done;
+  speaking = true; stopRec(); setMicUI();
   Char.talk(true, 2500);
+  // เผื่อบางเบราว์เซอร์ไม่ส่ง onend: เปิดไมค์ต่อเองตามความยาวประโยค
+  clearTimeout(resumeT); resumeT = setTimeout(done, 2500 + text.length * 260 / rate);
   setTimeout(() => speechSynthesis.speak(u), 60); // กัน Chrome ทิ้งเสียงหลัง cancel()
 }
 
-let rec;
-function listen(side) {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const el = $('#p-' + side), mic = $('.mic', el);
-  if (!SR) { $('.said', el).textContent = '⚠️ เบราว์เซอร์นี้ไม่รองรับการฟังเสียง — ใช้ Chrome/Safari หรือพิมพ์แทน'; return; }
-  if (rec) { rec.stop(); return; }
-  rec = new SR(); rec.lang = LANGS[state[side]].bcp; rec.interimResults = true;
-  mic.classList.add('rec');
+function stopRec() {
+  clearTimeout(restartT);
+  if (rec) { const r = rec; rec = null; r.onend = r.onerror = r.onresult = null; try { r.abort(); } catch {} }
+}
+
+function startRec() {
+  if (!wantOn || speaking || rec) return;
+  const side = micSide, el = $('#p-' + side);
+  rec = new SR(); rec.lang = LANGS[state[side]].bcp; rec.interimResults = true; rec.continuous = false;
+  const mine = rec;
   rec.onresult = e => {
     const t = [...e.results].map(r => r[0].transcript).join('');
     $('.input input', el).value = t;
     if (e.results[e.results.length - 1].isFinal) sendText(side);
   };
-  rec.onend = rec.onerror = () => { mic.classList.remove('rec'); rec = null; };
-  rec.start();
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      wantOn = false; $('.said', el).textContent = '⚠️ ยังไม่ได้อนุญาตไมโครโฟน — กดอนุญาตที่แถบที่อยู่เว็บ';
+    } else if (e.error === 'audio-capture') {
+      wantOn = false; $('.said', el).textContent = '⚠️ ไม่พบไมโครโฟน';
+    } else if (e.error === 'network') {
+      $('.said', el).textContent = '⚠️ การฟังเสียงต้องต่อเน็ต';
+    }
+    setMicUI();
+  };
+  rec.onend = () => {            // หมดเวลา/เงียบ -> เริ่มฟังใหม่เอง
+    if (rec === mine) rec = null;
+    if (wantOn) { clearTimeout(restartT); restartT = setTimeout(startRec, 300); }
+    setMicUI();
+  };
+  try { rec.start(); } catch { rec = null; restartT = setTimeout(startRec, 600); }
+  setMicUI();
 }
+
+function stopListen() { wantOn = false; micSide = null; stopRec(); setMicUI(); }
+
+function listen(side) {
+  const el = $('#p-' + side);
+  if (!SR) { $('.said', el).textContent = '⚠️ เบราว์เซอร์นี้ไม่รองรับการฟังเสียง — ใช้ Chrome/Safari หรือพิมพ์แทน'; return; }
+  unlockSpeech();
+  if (wantOn && micSide === side) { stopListen(); return; }   // กดซ้ำ = ปิดไมค์
+  stopRec(); micSide = side; wantOn = true; startRec();       // สลับฝั่งได้ทันที
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopListen(); });
 
 // ---------- สมุดวลี + พจนานุกรม ----------
 let sheetSide = 'bottom', sheetCat = 'all';
