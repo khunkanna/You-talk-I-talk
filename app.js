@@ -57,7 +57,7 @@ function refresh(side) {
 const norm = s => s.toLowerCase().replace(/[\s.,!?！？。，、'’]/g, '');
 function findPhrase(text, lang) {
   const n = norm(text);
-  return PHRASES.find(p => norm(p[lang]) === n);
+  return PHRASES.find(p => norm(p[lang]) === n || (p.al?.[lang] || []).some(x => norm(x) === n));
 }
 
 async function translate(text, from, to) {
